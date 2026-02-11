@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>专属你的表白</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            font-family: 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        #canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 40px;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 50px rgba(255, 105, 180, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 50px rgba(255, 105, 180, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 80px rgba(255, 105, 180, 0.8);
+            }
+        }
+
+        h1 {
+            font-size: 48px;
+            color: #ff69b4;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 105, 180, 0.8);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
+            }
+            to {
+                text-shadow: 0 0 30px rgba(255, 105, 180, 1);
+            }
+        }
+
+        .username {
+            font-size: 64px;
+            font-weight: bold;
+            color: #fff;
+            margin: 20px 0;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            animation: fadeInUp 1s ease-out;
+        }
+
+        .message {
+            font-size: 24px;
+            color: #fff;
+            line-height: 1.8;
+            margin: 30px 0;
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        .heart-container {
+            margin: 30px 0;
+            position: relative;
+            height: 100px;
+        }
+
+        .heart {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(45deg, #ff69b4, #ff1493);
+            transform: rotate(45deg);
+            animation: heartBeat 1.5s ease-in-out infinite;
+        }
+
+        .heart::before,
+        .heart::after {
+            content: '';
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        .heart::before {
+            top: -50px;
+            left: 0;
+        }
+
+        .heart::after {
+            top: 0;
+            left: -50px;
+        }
+
+        @keyframes heartBeat {
+            0%, 100% {
+                transform: rotate(45deg) scale(1);
+            }
+            50% {
+                transform: rotate(45deg) scale(1.2);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .footer {
+            margin-top: 30px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            animation: fadeIn 2s ease-out;
+        }
+
+        /* 粒子效果 */
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    
+    <div class="container">
+        <h1>❤️ 喜欢你 ❤️</h1>
+        <div class="username" id="username">亲爱的</div>
+        <div class="message" id="message">
+            从遇见你的那一刻起<br>
+            我的世界就变得不一样了
+        </div>
+        <div class="heart-container">
+            <div class="heart"></div>
+        </div>
+        <div class="footer">点击屏幕，让爱绽放 🌟</div>
+    </div>
+
+    <script>
+        // ==================== 烟花效果 ====================
+        class Firework {
+            constructor(canvas, ctx) {
+                this.canvas = canvas;
+                this.ctx = ctx;
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height;
+                this.targetX = Math.random() * canvas.width;
+                this.targetY = Math.random() * canvas.height * 0.6;
+                this.speed = 3 + Math.random() * 5;
+                this.angle = Math.atan2(this.targetY - this.y, this.targetX - this.x);
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.radius = 2;
+                this.color = this.getRandomColor();
+                this.exploded = false;
+                this.particles = [];
+                this.life = 100;
+                this.maxLife = 100;
+            }
+
+            getRandomColor() {
+                const colors = [
+                    '#FF69B4', '#FF1493', '#FFB6C1', '#FFC0CB',
+                    '#FF4500', '#FFA500', '#FFFF00', '#32CD32',
+                    '#1E90FF', '#8A2BE2', '#9370DB', '#FF6347'
+                ];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            update() {
+                if (!this.exploded) {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    
+                    if (Math.abs(this.x - this.targetX) < 5 && Math.abs(this.y - this.targetY) < 5) {
+                        this.explode();
+                    }
+                } else {
+                    this.particles.forEach(particle => {
+                        particle.update();
+                    });
+                    this.particles = this.particles.filter(p => p.life > 0);
+                    this.life--;
+                }
+            }
+
+            explode() {
+                this.exploded = true;
+                const particleCount = 80 + Math.random() * 40;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    this.particles.push(new Particle(
+                        this.x,
+                        this.y,
+                        this.color,
+                        this.ctx
+                    ));
+                }
+            }
+
+            draw() {
+                if (!this.exploded) {
+                    this.ctx.beginPath();
+                    this.ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    this.ctx.fillStyle = this.color;
+                    this.ctx.fill();
+                } else {
+                    this.particles.forEach(particle => {
+                        particle.draw();
+                    });
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color, ctx) {
+                this.x = x;
+                this.y = y;
+                this.ctx = ctx;
+                this.angle = Math.random() * Math.PI * 2;
+                this.speed = 1 + Math.random() * 8;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.radius = 1 + Math.random() * 3;
+                this.color = color;
+                this.alpha = 1;
+                this.decay = 0.02 + Math.random() * 0.03;
+                this.life = 100;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.05; // 重力
+                this.alpha -= this.decay;
+                this.life--;
+            }
+
+            draw() {
+                this.ctx.beginPath();
+                this.ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                this.ctx.fillStyle = this.color + Math.floor(this.alpha * 255).toString(16).padStart(2, '0');
+                this.ctx.fill();
+            }
+        }
+
+        class FireworkManager {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.fireworks = [];
+                this.resize();
+                
+                window.addEventListener('resize', () => this.resize());
+                window.addEventListener('click', () => this.createFirework());
+                
+                this.animate();
+                this.createFireworkInterval = setInterval(() => {
+                    this.createFirework();
+                }, 800);
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            createFirework() {
+                this.fireworks.push(new Firework(this.canvas, this.ctx));
+            }
+
+            animate() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.fireworks.forEach(firework => {
+                    firework.update();
+                    firework.draw();
+                });
+                
+                this.fireworks = this.fireworks.filter(fw => fw.life > 0 || !fw.exploded);
+                
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // ==================== 爱心飘落效果 ====================
+        function createFloatingHeart() {
+            const heart = document.createElement('div');
+            heart.className = 'particle';
+            heart.innerHTML = '❤️';
+            heart.style.fontSize = (20 + Math.random() * 30) + 'px';
+            heart.style.left = Math.random() * 100 + '%';
+            heart.style.top = '-50px';
+            heart.style.color = ['#FF69B4', '#FF1493', '#FFB6C1', '#FFC0CB'][Math.floor(Math.random() * 4)];
+            heart.style.opacity = '0.8';
+            heart.style.zIndex = '5';
+            
+            document.body.appendChild(heart);
+            
+            let posY = -50;
+            let posX = parseFloat(heart.style.left);
+            const speedY = 2 + Math.random() * 3;
+            const sway = Math.random() * 20;
+            const swaySpeed = 0.05 + Math.random() * 0.1;
+            
+            const animate = () => {
+                posY += speedY;
+                posX += Math.sin(posY * swaySpeed) * sway;
+                
+                heart.style.top = posY + 'px';
+                heart.style.left = posX + '%';
+                heart.style.opacity = 1 - (posY / window.innerHeight);
+                
+                if (posY < window.innerHeight + 50) {
+                    requestAnimationFrame(animate);
+                } else {
+                    heart.remove();
+                }
+            };
+            
+            requestAnimationFrame(animate);
+        }
+
+        // 定时创建飘落的爱心
+        setInterval(createFloatingHeart, 300);
+
+        // ==================== URL参数处理 ====================
+        function getUrlParameter(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        // 简短表白文案库
+        const loveMessages = [
+            "遇见你，是我最美的意外",
+            "喜欢你，是我做过最好的事",
+            "你是我心跳的理由",
+            "世界很大，但有你刚刚好",
+            "想陪你走过每一个春夏秋冬",
+            "你是我眼中的星辰大海",
+            "爱你，是我最甜蜜的负担",
+            "有你在，哪里都是家",
+            "你是我生命中最美的风景",
+            "想把整个宇宙的温柔都给你",
+            "你是我的今天和所有的明天",
+            "遇见你花光了我所有的运气",
+            "想和你一起慢慢变老",
+            "你是我唯一想要的了解",
+            "爱你如初，初心不改"
+        ];
+
+        // 获取用户名参数
+        const username = getUrlParameter('name') || '亲爱的';
+        document.getElementById('username').textContent = username;
+
+        // 随机选择一条表白文案
+        const randomMessage = loveMessages[Math.floor(Math.random() * loveMessages.length)];
+        document.getElementById('message').innerHTML = randomMessage.replace('\n', '<br>');
+
+        // ==================== 初始化 ====================
+        window.onload = function() {
+            // 初始化烟花
+            new FireworkManager();
+            
+            // 点击屏幕触发放烟花
+            document.addEventListener('click', function(e) {
+                if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                    for (let i = 0; i < 3; i++) {
+                        setTimeout(() => {
+                            const canvas = document.getElementById('canvas');
+                            const firework = new Firework(canvas, canvas.getContext('2d'));
+                            firework.x = e.clientX;
+                            firework.y = canvas.height;
+                            firework.targetX = e.clientX;
+                            firework.targetY = e.clientY;
+                            canvas.__fireworkManager.fireworks.push(firework);
+                        }, i * 100);
+                    }
+                }
+            });
+        };
+
+        // 为FireworkManager添加全局引用
+        window.addEventListener('load', function() {
+            const canvas = document.getElementById('canvas');
+            canvas.__fireworkManager = new FireworkManager();
+        });
+    </script>
+</body>
+</html>
